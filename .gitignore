@@ -5,3 +5,8 @@ __pycache__/
 videodump*
 audiodump*
 *.log
+node_modules/
+.next/
+out/
+tsconfig.tsbuildinfo
+.env*.local

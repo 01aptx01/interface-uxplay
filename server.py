@@ -3,6 +3,7 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mimetypes
 import os
 import re
 import signal
@@ -12,11 +13,14 @@ import threading
 import webbrowser
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = f"http://{HOST}:{PORT}"
+DEV_ORIGINS = {"http://localhost:3000", "http://127.0.0.1:3000"}
+WEB_ORIGINS = DEV_ORIGINS | {BASE}
 UXPLAY = Path.home() / ".local/bin/uxplay"
 process = None
 process_lock = threading.Lock()
@@ -159,8 +163,55 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        origin = self.headers.get("Origin")
+        if origin in WEB_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.end_headers()
         self.wfile.write(body)
+
+    def serve_export(self):
+        output_dir = (Path(__file__).parent / "out").resolve()
+        relative_path = unquote(urlsplit(self.path).path).lstrip("/") or "index.html"
+        target = (output_dir / relative_path).resolve()
+        try:
+            target.relative_to(output_dir)
+        except ValueError:
+            self.send_error(404)
+            return
+        if target.is_dir():
+            target = target / "index.html"
+        if not target.is_file():
+            self.send_error(404)
+            return
+
+        body = target.read_bytes()
+        content_type, _ = mimetypes.guess_type(str(target))
+        if content_type is None:
+            content_type = "application/octet-stream"
+        if content_type.startswith("text/") or content_type in {"application/javascript", "application/json"}:
+            content_type += "; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        if "/_next/static/" in self.path:
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        else:
+            self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        origin = self.headers.get("Origin")
+        if origin not in WEB_ORIGINS or self.headers.get("Host") != f"{HOST}:{PORT}":
+            return self.send_json({"error": "คำขอไม่ถูกต้อง"}, 403)
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Vary", "Origin")
+        self.end_headers()
 
     def do_GET(self):
         if self.path == "/api/status":
@@ -169,19 +220,11 @@ class Handler(BaseHTTPRequestHandler):
                 error = last_error.copy() if last_error else None
                 fields = list(last_error_fields)
             return self.send_json({"running": running, "platform": sys.platform, "error": error, "field_errors": fields})
-        if self.path != "/":
-            self.send_error(404)
-            return
-        page = (Path(__file__).parent / "index.html").read_bytes()
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(page)))
-        self.end_headers()
-        self.wfile.write(page)
+        self.serve_export()
 
     def do_POST(self):
         global process, last_error, last_error_fields
-        if self.headers.get("Origin") != BASE or self.headers.get("Host") != f"{HOST}:{PORT}":
+        if self.headers.get("Origin") not in WEB_ORIGINS or self.headers.get("Host") != f"{HOST}:{PORT}":
             return self.send_json({"error": "คำขอไม่ถูกต้อง"}, 403)
         if self.path == "/api/stop":
             with process_lock:
@@ -267,8 +310,11 @@ def main():
     if not UXPLAY.is_file():
         raise SystemExit(f"หา UxPlay ไม่พบที่ {UXPLAY}")
     server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"เปิดหน้า UxPlay Control ที่ {BASE}")
-    threading.Timer(0.7, lambda: webbrowser.open(BASE)).start()
+    if (Path(__file__).parent / "out" / "index.html").is_file():
+        print(f"เปิดหน้า UxPlay Control ที่ {BASE}")
+        threading.Timer(0.7, lambda: webbrowser.open(BASE)).start()
+    else:
+        print(f"UxPlay API พร้อมใช้งานที่ {BASE}; สร้างหน้าเว็บด้วย pnpm build")
     def handle_terminate(_signum, _frame):
         threading.Thread(target=server.shutdown, daemon=True).start()
     signal.signal(signal.SIGTERM, handle_terminate)

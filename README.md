@@ -1,18 +1,41 @@
 # UxPlay Control
 
-A small local web interface for starting and configuring [UxPlay](https://github.com/antimof/UxPlay).
+A local Next.js and Tailwind CSS control panel for [UxPlay](https://github.com/antimof/UxPlay).
 
 ## Requirements
 
 - macOS
 - Python 3
+- Node.js 20.9 or later and pnpm
 - UxPlay installed at `~/.local/bin/uxplay`
 
-## Start
+## Develop
 
-Open `Start UxPlay.command`. It starts the local controller and opens it in your browser at `http://127.0.0.1:8765`.
+Install the JavaScript dependencies once:
 
-You can also run `python3 server.py` from this folder.
+```sh
+pnpm install
+```
+
+Start the UxPlay API in one terminal and the Next.js development server in another:
+
+```sh
+python3 server.py
+pnpm dev
+```
+
+Open `http://127.0.0.1:3000` while developing.
+
+## Build and run
+
+Build the static Next.js app and start the local Python server:
+
+```sh
+pnpm build
+python3 server.py
+```
+
+The server opens `http://127.0.0.1:8765`. After building once, `Start UxPlay.command` also starts it for you. The app in `/Applications` serves its bundled static export.
 
 ## Features
 
@@ -25,4 +48,4 @@ You can also run `python3 server.py` from this folder.
 
 Presets do not save PINs or passwords. Resolution and frame rate are requests; the source device and network determine the actual stream.
 
-The controller binds to `127.0.0.1` and is intended for use on the Mac running UxPlay.
+The Python controller binds to `127.0.0.1`. Development requests are accepted only from the local Next.js origins on port 3000.
