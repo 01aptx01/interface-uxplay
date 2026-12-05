@@ -64,6 +64,10 @@
     .check { display:flex; align-items:flex-start; gap:8px; padding:5px 0 2px; color:#39443d; font-weight:550; font-size:12px; cursor:pointer; }
     .check input,.optional input[type=checkbox] { margin:3px 1px 0; accent-color:var(--accent); }
     .hint { display:block; color:var(--muted); font-size:11px; line-height:1.45; margin-top:4px; }
+    .field-error { display:block; margin-top:5px; color:#ad352f; font-size:11px; line-height:1.45; }
+    .field-error[hidden] { display:none; }
+    .field.has-error input:not([type=checkbox]),.field.has-error select,.field.has-error textarea { border-color:#bd4b43; background:#fffaf9; }
+    .field.has-error .check { color:#8e2e29; }
     .optional { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:8px; }
     .optional input[type=checkbox] { margin:0 2px; }
     .dual { display:grid; grid-template-columns:110px 1fr; gap:8px; }
@@ -151,7 +155,21 @@ const en = {
   'พรีเซ็ตสำเร็จรูปปรับเฉพาะภาพ; พรีเซ็ตที่บันทึกจะเรียกคืนค่าทั้งหมด ยกเว้น PIN และรหัสผ่าน · ความละเอียดเป็นคำขอและผลจริงขึ้นกับเครื่องต้นทาง เครือข่าย และ H.265':'Built-in presets change picture settings only. Saved presets restore all settings except PIN and password. Resolution is a request; results depend on the source device, network, and H.265 support.',
   'ใช้ค่าความละเอียด 1080p60 ที่แนะนำแล้ว':'Applied the recommended 1080p60 settings','ใช้ค่าความละเอียด 4K/H.265 แล้ว':'Applied 4K/H.265 settings','ใช้ค่าความละเอียด 720p60 เพื่อความลื่นไหลแล้ว':'Applied 720p60 settings for smoother playback',
   'บันทึกพรีเซ็ตแล้ว':'Preset saved','เรียกใช้พรีเซ็ตที่บันทึกแล้ว':'Saved preset applied','ลบพรีเซ็ตแล้ว':'Preset deleted','ใส่ชื่อพรีเซ็ตก่อนบันทึก':'Enter a preset name before saving','มีพรีเซ็ตชื่อนี้อยู่แล้ว':'A preset with this name already exists',
-  'เลือกพรีเซ็ตที่บันทึกไว้ก่อน':'Choose a saved preset first','ยืนยันลบพรีเซ็ตนี้หรือไม่':'Delete this preset?','พรีเซ็ตนี้บันทึกค่าไว้ไม่ถูกต้อง':'This saved preset is invalid','บันทึกพรีเซ็ตไม่ได้':'Could not save the preset'
+  'เลือกพรีเซ็ตที่บันทึกไว้ก่อน':'Choose a saved preset first','ยืนยันลบพรีเซ็ตนี้หรือไม่':'Delete this preset?','พรีเซ็ตนี้บันทึกค่าไว้ไม่ถูกต้อง':'This saved preset is invalid','บันทึกพรีเซ็ตไม่ได้':'Could not save the preset',
+  'แก้ค่าที่แจ้ง error ก่อนเริ่ม':'Fix the marked settings before starting',
+  'ใช้ไม่ได้บน macOS: ตัวเลือกเต็มจอรองรับเฉพาะ X11, Wayland, VAAPI, D3D หรือ KMS':'Unavailable on macOS: fullscreen is supported only by X11, Wayland, VAAPI, D3D, or KMS sinks',
+  'ใช้ไม่ได้บน macOS: Video4Linux2 รองรับเฉพาะ Linux':'Unavailable on macOS: Video4Linux2 is Linux-only',
+  'ไม่รองรับบน Mac: ตัวเลือกนี้ใช้กับ Raspberry Pi ที่ใช้ Video4Linux2':'Not supported on Mac: this option is for Raspberry Pi with Video4Linux2',
+  'โปรไฟล์นี้ใช้สำหรับ Raspberry Pi เท่านั้น':'This profile is for Raspberry Pi only',
+  'PIN ต้องเป็นตัวเลข 4 หลัก':'PIN must be exactly four digits',
+  'รูปแบบความละเอียดไม่ถูกต้อง ใช้เช่น 1920x1080@60':'Invalid resolution format. Use a value such as 1920x1080@60',
+  'พอร์ตต้องอยู่ระหว่าง 1024 ถึง 65535 และใส่รูปแบบ tcp 7000 หรือ 7100,7101':'Ports must be 1024–65535; use a format such as tcp 7000 or 7100,7101',
+  'ใส่ดีเลย์เสียงเป็นตัวเลขเมื่อเลือกกำหนดดีเลย์':'Enter a numeric audio delay when custom delay is selected',
+  'ระดับเสียงต้องอยู่ระหว่าง 0 ถึง 1':'Volume must be between 0 and 1',
+  'เวลาหมดอายุต้องเป็น 0 หรือมากกว่า':'Timeout must be 0 or greater',
+  'UxPlay เริ่มไม่สำเร็จ':'UxPlay could not start',
+  'UxPlay รายงานข้อผิดพลาด':'UxPlay reported an error',
+  'UxPlay ปิดตัวลงโดยไม่คาดคิด':'UxPlay exited unexpectedly'
 };
 let language=localStorage.getItem('uxplay-language')||((navigator.language||'th').startsWith('th')?'th':'en');
 function tr(text){return language==='en'?(en[text]||text):text}
@@ -282,7 +300,11 @@ function addField(groupId, item) {
     if(item.type==='multi')control.dataset.kind='multi';
     field.append(title,control);
   }
-  if(hint)field.append(hint);host.append(field);
+  if(control&&!control.id){control.id=id;if(title.parentNode)title.htmlFor=id;}
+  if(hint)field.append(hint);
+  const error=document.createElement('small');error.className='field-error';error.hidden=true;error.id=id+'-error';error.setAttribute('role','status');
+  if(control)control.setAttribute('aria-describedby',error.id);
+  field.append(error);host.append(field);
 }
 Object.entries(groups).forEach(([id,items])=>items.forEach(item=>addField(id,item)));
 
@@ -313,6 +335,66 @@ function collect(){
     entries.push({flag,values});
   });
   return entries;
+}
+let hostPlatform='',serverErrorDismissed=false;
+function controlsForFlag(flag){return [...document.querySelectorAll('#settings [data-flag]')].filter(el=>el.dataset.flag===flag)}
+function clearFieldErrors(){
+  document.querySelectorAll('#settings .field').forEach(field=>{field.classList.remove('has-error');const error=field.querySelector('.field-error');if(error){error.hidden=true;error.textContent=''}});
+  document.querySelectorAll('#settings [aria-invalid="true"]').forEach(el=>el.removeAttribute('aria-invalid'));
+}
+function addFieldError(flag,text,isRaw=false){
+  controlsForFlag(flag).forEach(control=>{
+    const field=control.closest('.field'),error=field?.querySelector('.field-error');if(!field||!error)return;
+    const rendered=isRaw?text:tr(text);error.textContent=error.textContent?error.textContent+' · '+rendered:rendered;
+    error.hidden=false;field.classList.add('has-error');control.setAttribute('aria-invalid','true');
+  });
+}
+function showServerFieldErrors(errors){
+  clearFieldErrors();if(!Array.isArray(errors))return;
+  errors.forEach(item=>{if(item&&typeof item.flag==='string'&&typeof item.message==='string')addFieldError(item.flag,item.message,true)});
+}
+function focusFirstError(errors){
+  const first=errors[0],control=first&&controlsForFlag(first.flag)[0];if(!control)return;
+  const section=control.closest('details');if(section)section.open=true;
+  control.scrollIntoView({behavior:'smooth',block:'center'});control.focus({preventScroll:true});
+}
+function validateSettings({focus=false}={}){
+  clearFieldErrors();const errors=[];
+  const add=(flag,key)=>{errors.push({flag,key});addFieldError(flag,key)};
+  const checked=flag=>controlsForFlag(flag).some(el=>el.type==='checkbox'&&el.checked);
+  const first=flag=>controlsForFlag(flag)[0];
+  if(hostPlatform==='darwin'){
+    if(checked('-fs'))add('-fs','ใช้ไม่ได้บน macOS: ตัวเลือกเต็มจอรองรับเฉพาะ X11, Wayland, VAAPI, D3D หรือ KMS');
+    if(checked('-v4l2'))add('-v4l2','ใช้ไม่ได้บน macOS: Video4Linux2 รองรับเฉพาะ Linux');
+    if(checked('-bt709'))add('-bt709','ไม่รองรับบน Mac: ตัวเลือกนี้ใช้กับ Raspberry Pi ที่ใช้ Video4Linux2');
+    if(first('-rpi')?.value.trim())add('-rpi','โปรไฟล์นี้ใช้สำหรับ Raspberry Pi เท่านั้น');
+  }
+  const pin=first('-pin'),pinEnabled=pin?.closest('.optional')?.querySelector('input[type="checkbox"]')?.checked;
+  if(pinEnabled&&pin.value.trim()&&!/^\d{4}$/.test(pin.value.trim()))add('-pin','PIN ต้องเป็นตัวเลข 4 หลัก');
+  const resolution=first('-s')?.value.trim();
+  if(resolution){const match=resolution.match(/^(\d{1,5})x(\d{1,5})(?:@(\d{1,3}(?:\.\d+)?))?$/i);if(!match||Number(match[1])<1||Number(match[2])<1||(match[3]!==undefined&&Number(match[3])<=0))add('-s','รูปแบบความละเอียดไม่ถูกต้อง ใช้เช่น 1920x1080@60')}
+  const portMode=first('-p');
+  if(portMode?.value==='custom'){
+    const raw=document.querySelector('[data-port-value]')?.value.trim()||'';let ports=[];
+    const prefixed=raw.match(/^(tcp|udp)\s+(\d{1,5})$/i);
+    if(prefixed)ports=[prefixed[2]];else if(/^\d{1,5}(?:,\d{1,5}){0,2}$/.test(raw))ports=raw.split(',');
+    if(!ports.length||ports.some(value=>Number(value)<1024||Number(value)>65535))add('-p','พอร์ตต้องอยู่ระหว่าง 1024 ถึง 65535 และใส่รูปแบบ tcp 7000 หรือ 7100,7101');
+  }
+  const vsync=first('-vsync');
+  if(vsync?.value==='delay'){const delay=document.querySelector('[data-vsync-delay]')?.value.trim();if(!delay||!Number.isFinite(Number(delay)))add('-vsync','ใส่ดีเลย์เสียงเป็นตัวเลขเมื่อเลือกกำหนดดีเลย์')}
+  const volume=first('-vol');if(volume?.value.trim()&&(!Number.isFinite(Number(volume.value))||Number(volume.value)<0||Number(volume.value)>1))add('-vol','ระดับเสียงต้องอยู่ระหว่าง 0 ถึง 1');
+  const reset=first('-reset');if(reset?.value.trim()&&(!Number.isFinite(Number(reset.value))||Number(reset.value)<0))add('-reset','เวลาหมดอายุต้องเป็น 0 หรือมากกว่า');
+  if(focus&&errors.length)focusFirstError(errors);
+  return errors;
+}
+function formatApiError(data){
+  if(data?.error_code==='uxplay_exit'){
+    const prefix=tr(data.phase==='start'?'UxPlay เริ่มไม่สำเร็จ':'UxPlay ปิดตัวลงโดยไม่คาดคิด');
+    const code=Number.isInteger(data.exit_code)?` (${data.exit_code})`:'';
+    return prefix+code+(data.details?': '+data.details:'');
+  }
+  if(data?.error_code==='uxplay_runtime')return tr('UxPlay รายงานข้อผิดพลาด')+(data.details?': '+data.details:'');
+  return data?.error|| (language==='en'?'Action failed':'ทำรายการไม่สำเร็จ');
 }
 const presetStorageKey='uxplay-presets-v1',secretFlags=new Set(['-pin','-pw']);
 const builtInPresets={
@@ -388,15 +470,16 @@ function applyPresetEntries(entries,{replace=false}={}){
   }
 }
 function applySelectedPreset(){
+  serverErrorDismissed=true;message.textContent='';
   const selected=presetChoice.value;
   if(selected.startsWith('custom:')){
     const preset=customPresets.find(item=>'custom:'+item.id===selected);
     if(!preset){presetNotice('พรีเซ็ตนี้บันทึกค่าไว้ไม่ถูกต้อง');return}
-    applyPresetEntries(preset.entries,{replace:true});presetNotice('เรียกใช้พรีเซ็ตที่บันทึกแล้ว');return;
+    applyPresetEntries(preset.entries,{replace:true});validateSettings();presetNotice('เรียกใช้พรีเซ็ตที่บันทึกแล้ว');return;
   }
   const preset=builtInPresets[selected];if(!preset)return;
   restoreInitialSettings(new Set(['-s','-h265','-fps','-vsync']));
-  applyPresetEntries(preset.entries);presetNotice(selected==='clarity'?'ใช้ค่าความละเอียด 4K/H.265 แล้ว':selected==='smooth'?'ใช้ค่าความละเอียด 720p60 เพื่อความลื่นไหลแล้ว':'ใช้ค่าความละเอียด 1080p60 ที่แนะนำแล้ว');
+  applyPresetEntries(preset.entries);validateSettings();presetNotice(selected==='clarity'?'ใช้ค่าความละเอียด 4K/H.265 แล้ว':selected==='smooth'?'ใช้ค่าความละเอียด 720p60 เพื่อความลื่นไหลแล้ว':'ใช้ค่าความละเอียด 1080p60 ที่แนะนำแล้ว');
 }
 function saveCurrentPreset(){
   const name=presetName.value.trim();if(!name){presetNotice('ใส่ชื่อพรีเซ็ตก่อนบันทึก');presetName.focus();return}
@@ -414,13 +497,14 @@ function deleteSelectedPreset(){
   try{localStorage.setItem(presetStorageKey,JSON.stringify(next));customPresets=next;renderPresetChoices('recommended');presetNotice('ลบพรีเซ็ตแล้ว')}
   catch{presetNotice('บันทึกพรีเซ็ตไม่ได้')}
 }
-async function refresh(){try{const r=await fetch('/api/status');const d=await r.json();render(d.running)}catch{statusText.textContent=language==='en'?'Can’t connect — reopen Start UxPlay.command':'เชื่อมต่อไม่ได้ — เปิด Start UxPlay.command อีกครั้ง'}}
-async function action(path,payload){busy=true;startButton.disabled=stopButton.disabled=true;message.textContent='';try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload||{})});const d=await r.json();if(!r.ok)throw new Error(d.error|| (language==='en'?'Action failed':'ทำรายการไม่สำเร็จ'))}catch(e){message.textContent=e.message}busy=false;await refresh()}
-document.getElementById('language').addEventListener('click',()=>{language=language==='th'?'en':'th';localStorage.setItem('uxplay-language',language);applyLanguage();});
+async function refresh(){try{const r=await fetch('/api/status');const d=await r.json();if(d.platform)hostPlatform=d.platform;render(d.running);validateSettings();if(d.error&&!serverErrorDismissed){message.textContent=formatApiError(d);showServerFieldErrors(d.field_errors)}}catch{statusText.textContent=language==='en'?'Can’t connect — reopen Start UxPlay.command':'เชื่อมต่อไม่ได้ — เปิด Start UxPlay.command อีกครั้ง'}}
+async function action(path,payload){busy=true;serverErrorDismissed=false;message.textContent='';clearFieldErrors();render(isRunning);try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload||{})});const d=await r.json();if(!r.ok){showServerFieldErrors(d.field_errors);throw new Error(formatApiError(d))}}catch(e){message.textContent=e.message}busy=false;render(isRunning);await refresh()}
+document.getElementById('language').addEventListener('click',()=>{language=language==='th'?'en':'th';localStorage.setItem('uxplay-language',language);applyLanguage();validateSettings();});
+document.querySelectorAll('#settings input,#settings select,#settings textarea').forEach(el=>['input','change'].forEach(eventName=>el.addEventListener(eventName,()=>{serverErrorDismissed=true;message.textContent='';validateSettings()})));
 renderPresetChoices();presetChoice.addEventListener('change',()=>presetNotice(''));
 applyPresetButton.addEventListener('click',applySelectedPreset);savePresetButton.addEventListener('click',saveCurrentPreset);deletePresetButton.addEventListener('click',deleteSelectedPreset);
 applyLanguage();
-startButton.addEventListener('click',()=>action('/api/start',{options:collect()}));stopButton.addEventListener('click',()=>action('/api/stop'));
+startButton.addEventListener('click',()=>{const errors=validateSettings({focus:true});if(errors.length){message.textContent=tr('แก้ค่าที่แจ้ง error ก่อนเริ่ม');return}action('/api/start',{options:collect()})});stopButton.addEventListener('click',()=>action('/api/stop'));
 refresh();setInterval(refresh,2000);
 </script>
 </body>
