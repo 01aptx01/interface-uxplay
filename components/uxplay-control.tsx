@@ -295,19 +295,22 @@ function PresetPanel({
       <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
         <label className="min-w-0 text-[11px] font-semibold text-[#39443d]">
           {translate('เลือกพรีเซ็ต', language)}
-          <select
-            className="mt-1 block min-h-10 w-full rounded-xl border border-[#cbd4cc] bg-white px-3 text-[13px] font-medium text-[#202722] shadow-sm shadow-black/[0.02] focus:border-[#167b66] focus:outline-none disabled:bg-[#f2f4f1]"
-            value={selected}
-            disabled={busy}
-            onChange={(event) => onSelect(event.target.value)}
-          >
-            {Object.entries(builtInPresets).map(([id, preset]) => <option key={id} value={id}>{translate(preset.label, language)}</option>)}
-            {saved.length > 0 && (
-              <optgroup label={language === 'en' ? 'Saved presets' : 'พรีเซ็ตที่บันทึก'}>
-                {saved.map((preset) => <option key={preset.id} value={`custom:${preset.id}`}>{preset.name}</option>)}
-              </optgroup>
-            )}
-          </select>
+          <div className="relative mt-1">
+            <select
+              className="block min-h-10 w-full appearance-none rounded-xl border border-[#cbd4cc] bg-white px-3 pr-9 text-[13px] font-medium text-[#202722] shadow-sm shadow-black/[0.02] focus:border-[#167b66] focus:outline-none disabled:bg-[#f2f4f1]"
+              value={selected}
+              disabled={busy}
+              onChange={(event) => onSelect(event.target.value)}
+            >
+              {Object.entries(builtInPresets).map(([id, preset]) => <option key={id} value={id}>{translate(preset.label, language)}</option>)}
+              {saved.length > 0 && (
+                <optgroup label={language === 'en' ? 'Saved presets' : 'พรีเซ็ตที่บันทึก'}>
+                  {saved.map((preset) => <option key={preset.id} value={`custom:${preset.id}`}>{preset.name}</option>)}
+                </optgroup>
+              )}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#77817a]" aria-hidden="true" />
+          </div>
         </label>
         <div className="flex items-end gap-2">
           <button

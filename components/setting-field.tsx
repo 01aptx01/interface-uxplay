@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { Language } from '@/lib/translations';
 import { translate } from '@/lib/translations';
 import { fieldKey, type OptionDefinition } from '@/lib/options';
@@ -37,18 +38,21 @@ export function SettingField({ field, settings, errors, language, disabled, onCh
   const volumePercent = Math.round(volume * 100);
 
   const select = (options: readonly (readonly [string, string])[], valueKey = key) => (
-    <select
-      id={id}
-      className={inputClass}
-      value={typeof settings[valueKey] === 'string' ? settings[valueKey] as string : ''}
-      disabled={disabled}
-      onChange={(event: ChangeEvent<HTMLSelectElement>) => onChange(valueKey, event.target.value)}
-      {...invalidProps}
-    >
-      {options.map(([optionValue, optionLabel]) => (
-        <option key={`${optionValue}-${optionLabel}`} value={optionValue}>{translate(optionLabel, language)}</option>
-      ))}
-    </select>
+    <div className="relative">
+      <select
+        id={id}
+        className={`${inputClass} appearance-none pr-9`}
+        value={typeof settings[valueKey] === 'string' ? settings[valueKey] as string : ''}
+        disabled={disabled}
+        onChange={(event: ChangeEvent<HTMLSelectElement>) => onChange(valueKey, event.target.value)}
+        {...invalidProps}
+      >
+        {options.map(([optionValue, optionLabel]) => (
+          <option key={`${optionValue}-${optionLabel}`} value={optionValue}>{translate(optionLabel, language)}</option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#77817a]" aria-hidden="true" />
+    </div>
   );
 
   let control;
