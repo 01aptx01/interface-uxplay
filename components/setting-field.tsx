@@ -23,11 +23,18 @@ export function SettingField({ field, settings, errors, language, disabled, onCh
   const id = `field-${key.replace(/[^a-z0-9]/gi, '')}`;
   const error = errors[key];
   const errorText = error?.raw ?? (error?.key ? translate(error.key, language) : '');
-  const describedBy = errorText ? `${id}-error` : undefined;
-  const invalidProps = errorText ? { 'aria-invalid': true as const, 'aria-describedby': describedBy } : {};
+  const hint = field.hint ? translate(field.hint, language) : '';
+  const describedBy = [hint ? `${id}-hint` : '', errorText ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined;
+  const invalidProps = {
+    ...(errorText ? { 'aria-invalid': true as const } : {}),
+    ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+  };
   const value = typeof settings[key] === 'string' ? settings[key] as string : '';
   const label = translate(field.label, language);
-  const hint = field.hint ? translate(field.hint, language) : '';
+  const volume = field.flag === '-vol'
+    ? Math.max(0, Math.min(1, Number.isFinite(Number(value)) ? Number(value) : 1))
+    : 0;
+  const volumePercent = Math.round(volume * 100);
 
   const select = (options: readonly (readonly [string, string])[], valueKey = key) => (
     <select
@@ -159,6 +166,28 @@ export function SettingField({ field, settings, errors, language, disabled, onCh
         {...invalidProps}
       />
     );
+  } else if (field.flag === '-vol') {
+    control = (
+      <div>
+        <input
+          id={id}
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          className="h-8 w-full cursor-pointer accent-[#167b66] disabled:cursor-not-allowed"
+          value={volumePercent}
+          aria-label={label}
+          aria-valuetext={`${volumePercent}%`}
+          disabled={disabled}
+          onChange={(event) => onChange(key, String(Number(event.target.value) / 100))}
+          {...invalidProps}
+        />
+        <div className="-mt-1 flex justify-between text-[10px] font-medium tabular-nums text-[#87918a]" aria-hidden="true">
+          <span>0%</span><span>100%</span>
+        </div>
+      </div>
+    );
   } else {
     control = (
       <input
@@ -179,9 +208,14 @@ export function SettingField({ field, settings, errors, language, disabled, onCh
 
   return (
     <div className={`min-w-0 ${field.type === 'textarea' || field.type === 'multi' ? 'sm:col-span-2' : ''}`}>
-      {field.type !== 'check' && <label htmlFor={id} className="mb-1 block text-[12px] font-semibold leading-5 text-[#36433b]">{label}</label>}
+      {field.type !== 'check' && (
+        <div className={`mb-1 flex items-center ${field.flag === '-vol' ? 'justify-between' : ''}`}>
+          <label htmlFor={id} className="block text-[12px] font-semibold leading-5 text-[#36433b]">{label}</label>
+          {field.flag === '-vol' && <output htmlFor={id} className="font-mono text-[12px] font-bold tabular-nums text-[#167b66]">{volumePercent}%</output>}
+        </div>
+      )}
       {control}
-      {hint && <p className="mt-1.5 text-[11px] leading-[1.45] text-[#707c74]">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="mt-1.5 text-[11px] leading-[1.45] text-[#707c74]">{hint}</p>}
       {errorText && <p id={`${id}-error`} role="status" className="mt-1.5 text-[11px] font-medium leading-[1.45] text-[#a53c35]">{errorText}</p>}
     </div>
   );

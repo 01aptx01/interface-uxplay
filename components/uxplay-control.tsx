@@ -12,6 +12,7 @@ import {
   Save,
   Square,
   Trash2,
+  Volume2,
 } from 'lucide-react';
 import { SettingField, type FieldError, type Settings, type SettingValue } from '@/components/setting-field';
 import { fieldKey, optionGroups, type OptionDefinition, type OptionGroup } from '@/lib/options';
@@ -54,6 +55,7 @@ const builtInPresets: Record<string, { label: string; message: string; entries: 
 };
 
 const allFields = optionGroups.flatMap((group) => group.fields);
+const volumeField = allFields.find((field) => field.flag === '-vol');
 
 function createInitialSettings(): Settings {
   const initial: Settings = {};
@@ -389,7 +391,7 @@ function OptionSection({
       <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} aria-hidden={!open} inert={!open}>
         <div className="overflow-hidden">
           <div className="grid gap-x-4 gap-y-4 border-t border-[#e8ede8] px-4 py-4 sm:grid-cols-2 sm:px-5">
-            {group.fields.map((field) => (
+            {group.fields.filter((field) => field.flag !== '-vol').map((field) => (
               <SettingField
                 key={fieldKey(field)}
                 field={field}
@@ -403,6 +405,27 @@ function OptionSection({
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+function VolumePanel({
+  field, language, settings, errors, disabled, onChange,
+}: {
+  field: OptionDefinition;
+  language: Language;
+  settings: Settings;
+  errors: Record<string, FieldError>;
+  disabled: boolean;
+  onChange: (key: string, value: SettingValue) => void;
+}) {
+  return (
+    <section className="rounded-2xl border border-[#dce3dd] bg-white p-4 shadow-[0_10px_30px_-28px_rgba(21,52,38,.35)] sm:p-5">
+      <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[#25332a]">
+        <Volume2 className="size-4 text-[#167b66]" aria-hidden="true" />
+        {translate('เสียง UxPlay', language)}
+      </div>
+      <SettingField field={field} settings={settings} errors={errors} language={language} disabled={disabled} onChange={onChange} />
     </section>
   );
 }
@@ -652,6 +675,19 @@ export function UxPlayControl() {
         <div role="status" className="mt-3 flex gap-2 rounded-xl border border-[#f0d8d4] bg-[#fff8f7] px-3.5 py-3 text-xs font-medium leading-relaxed text-[#9d3a34]">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p className="whitespace-pre-wrap break-words">{translatedNotice}</p>
+        </div>
+      )}
+
+      {volumeField && (
+        <div className="mt-4">
+          <VolumePanel
+            field={volumeField}
+            language={language}
+            settings={settings}
+            errors={errors}
+            disabled={isDisabled}
+            onChange={changeSetting}
+          />
         </div>
       )}
 

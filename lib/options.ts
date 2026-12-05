@@ -83,7 +83,7 @@ export const optionGroups: readonly OptionGroup[] = [
       { flag: '-async', label: 'ซิงก์เสียงกับวิดีโอปลายทาง (โหมดเสียงอย่างเดียว)', type: 'select', options: [['', 'ค่าเริ่มต้น: ไม่ซิงก์'], ['no', 'ปิดซิงก์'], ['flag', 'เปิดซิงก์']] },
       { flag: '-db', label: 'ช่วงปรับระดับเสียง (dB)', type: 'text', placeholder: '-30:0', hint: 'รูปแบบค่าต่ำสุด:สูงสุด เช่น -50:10' },
       { flag: '-taper', label: 'ปรับสเกลระดับเสียงแบบ tapered', type: 'check' },
-      { flag: '-vol', label: 'ระดับเสียงเริ่มต้น (0–1)', type: 'number', min: '0', max: '1', step: '0.05' },
+      { flag: '-vol', label: 'ระดับเสียงเริ่มต้นของสตรีม', type: 'number', value: '1', min: '0', max: '1', step: '0.01', hint: 'ตั้งระดับเสียงเริ่มต้นให้เครื่องที่แชร์; ต้องหยุด UxPlay ก่อนเปลี่ยน และระหว่างเล่นปรับจากอุปกรณ์ต้นทางได้' },
       { flag: '-ca', label: 'แสดงหรือบันทึกภาพปกเพลง', type: 'optional', hint: 'เลือกโดยไม่ใส่ชื่อไฟล์เพื่อแสดงปก' },
       { flag: '-md', label: 'บันทึกข้อมูลเพลงลงไฟล์', type: 'text', placeholder: 'ชื่อไฟล์' },
       { flag: '-artp', label: 'ส่งเสียงออกทาง GStreamer pipeline', type: 'textarea', hint: 'ค่าขั้นสูง; ใส่ pipeline ต่อจาก rtpL16pay' },

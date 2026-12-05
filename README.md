@@ -41,6 +41,7 @@ The server opens `http://127.0.0.1:8765`. After building once, `Start UxPlay.com
 
 - Start and stop the UxPlay receiver
 - Configure connection, video, audio, HLS, behavior, and diagnostics options
+- Set UxPlay's initial AirPlay volume from 0–100%; adjust active playback on the sending device
 - Show inline errors for invalid values and options that do not work on macOS
 - Show UxPlay startup and GStreamer pipeline errors, with related settings highlighted when identifiable
 - Choose picture presets for balanced 1080p60, 4K/H.265 clarity, or lighter 720p60 playback
